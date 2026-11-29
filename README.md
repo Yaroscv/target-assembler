@@ -1,5 +1,7 @@
 # target-assembler
 
+*README of the fork [Yaroscv/target-assembler](https://github.com/Yaroscv/target-assembler), branch `species-hunter`; 2026-11-29; release 0.1.0+specieshunter.5 = upstream v0.1.0 plus the five commits below. Sections added to upstream's text: [This fork](#this-fork-branch-species-hunter), [tested versions](#requirements-and-tested-versions), [Citation](#citation), [References](#references), [License](#license), [Authors](#authors), [Contributing](#contributing).*
+
 `target-assembler` is a configurable Python workflow for recovering a **set of candidate repeat variants** from short-read libraries. It retains the two-round MIRA strategy that performed well for rDNA while making read layout, MIRA technology, sampling, extraction, validation, and genome-proportion estimation explicit in YAML.
 
 The intended result is not a single majority consensus. The pipeline preserves distinct assembled candidates, their provenance, and the evidence supporting each candidate.
@@ -65,16 +67,26 @@ The main FASTA files deliberately distinguish three levels:
 
 Candidates that do not pass are retained in `Repeats_rejected.fasta` and `variants.tsv`; a low-copy or small library therefore does not silently lose all potentially useful sequences. A short-read assembly can still be unphased across distances longer than the physical library insert. The scientifically precise term is therefore **assembled candidate ribotype/repeat variant**, particularly for long ITS or IGS regions.
 
-## Requirements
+## Requirements and tested versions
 
-Python 3.10 or later and PyYAML are required. Depending on the selected mode, the following command-line programs must be on `PATH`:
+Python 3.10 or later and PyYAML are required. Depending on the selected mode, the following command-line programs must be on `PATH`
+(or reached through wrappers that put them there):
 
-- `fastp`
-- HMMER: `nhmmer`, `hmmstat`, `hmmbuild`
-- BLAST+: `makeblastdb`, `blastn`
-- `mira`
-- `bowtie2`, `bowtie2-build`
-- `mafft`
+| software | used for | tested with this fork | upstream | how it was run here |
+|---|---|---|---|---|
+| Python | the workflow | 3.12.0 | >= 3.10 | virtual environment |
+| PyYAML | the YAML configuration | 6.0.3 | any | pip, the only Python dependency |
+| fastp | read cleaning | 0.23.2 | not pinned | container (Seqera Containers) |
+| HMMER (`nhmmer`, `hmmstat`, `hmmbuild`) | target recruitment | 3.3.1 | not pinned | environment module |
+| BLAST+ (`makeblastdb`, `blastn`) | flank recruitment, checks | 2.15.0 | not pinned | container |
+| MIRA (`mira`) | assembly, rounds 1-2 | 5.0.0rc2 (Bioconda build `hb5a7bbe_0`) | not pinned | micromamba environment |
+| Bowtie 2 (`bowtie2`, `bowtie2-build`) | expansion, validation | 2.4.2 | not pinned | environment module |
+| MAFFT (`mafft`) | candidate alignment | 7.453 | not pinned | environment module |
+
+"Tested" means the fork ran end to end with these versions on a Linux cluster (35S rDNA of *Fraxinus*
+whole-genome libraries); other versions are likely to work but were not run. MIRA 5 has no final release;
+5.0.0rc2 is the Bioconda build used here, and the notes in *MIRA settings for rDNA targets* were made
+with it.
 
 ## Installation
 
@@ -516,3 +528,63 @@ python -m compileall -q src
 - The final resolved YAML is saved with the results.
 - Every scientific failure raises a non-zero process exit code.
 - Each run uses a newly created MIRA work directory, preventing stale contigs from being accepted.
+
+## Citation
+
+Cite target-assembler itself, and name this fork, branch and release when it was used:
+
+> Tynkevich, Y. (2026). *target-assembler* (Version 0.1.0) [Computer software]. https://github.com/yurij-tynkevich/target-assembler
+> - used as the fork https://github.com/Yaroscv/target-assembler, branch `species-hunter`, release 0.1.0+specieshunter.5.
+
+Cite the programs it runs as well (MIRA, HMMER / nhmmer, BLAST+, Bowtie 2, fastp, MAFFT; *References*).
+
+## References
+
+- Camacho, C., Coulouris, G., Avagyan, V., Ma, N., Papadopoulos, J., Bealer, K., & Madden, T. L. (2009). BLAST+:
+  architecture and applications. *BMC Bioinformatics, 10*, 421. https://doi.org/10.1186/1471-2105-10-421
+- Chen, S., Zhou, Y., Chen, Y., & Gu, J. (2018). fastp: an ultra-fast all-in-one FASTQ preprocessor. *Bioinformatics,
+  34*(17), i884-i890. https://doi.org/10.1093/bioinformatics/bty560
+- Chevreux, B., Wetter, T., & Suhai, S. (1999). Genome sequence assembly using trace signals and additional sequence
+  information. In *Computer Science and Biology: Proceedings of the German Conference on Bioinformatics (GCB '99)*
+  (pp. 45-56). (MIRA; https://github.com/bachev/mira)
+- Eddy, S. R. (2011). Accelerated profile HMM searches. *PLoS Computational Biology, 7*(10), e1002195.
+  https://doi.org/10.1371/journal.pcbi.1002195 (HMMER)
+- Katoh, K., & Standley, D. M. (2013). MAFFT multiple sequence alignment software version 7: improvements in
+  performance and usability. *Molecular Biology and Evolution, 30*(4), 772-780. https://doi.org/10.1093/molbev/mst010
+- Langmead, B., & Salzberg, S. L. (2012). Fast gapped-read alignment with Bowtie 2. *Nature Methods, 9*(4), 357-359.
+  https://doi.org/10.1038/nmeth.1923
+- PyYAML. YAML parser and emitter for Python. https://pyyaml.org/ (6.0.3)
+- Tynkevich, Y. (2026). *target-assembler* (Version 0.1.0) [Computer software].
+  https://github.com/yurij-tynkevich/target-assembler
+- Wheeler, T. J., & Eddy, S. R. (2013). nhmmer: DNA homology search with profile HMMs. *Bioinformatics, 29*(19),
+  2487-2489. https://doi.org/10.1093/bioinformatics/btt403
+
+## License
+
+MIT, as upstream (`LICENSE`). The five commits of branch `species-hunter` are released under the same licence. The
+programs target-assembler calls keep their own licences (MIRA: GPL-2.0).
+
+## Authors
+
+- target-assembler: Yurij Tynkevich (upstream author).
+- Branch `species-hunter` (the five commits, this README's added sections): Yaroslav Ivanovych. Commits written with
+  Claude (Anthropic's AI assistant) carry it as co-author (see *Contributing*).
+
+## Contributing
+
+- One change per commit; the message says why, not only what.
+- A commit whose changes were written with Claude (Anthropic's AI assistant) ends with the trailer
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The trailer is the last line of the
+  message, after one empty line; one trailer per co-author:
+
+      git commit -m "<file> <version>: <what changed>" -m "Why: ..." \
+                 -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+
+  GitHub lists the co-author on the commit. It links the name to a GitHub profile, and counts
+  the commit as that profile's contribution, only when the address belongs to a GitHub account.
+  Older commits keep their messages; adding the trailer to them would rewrite the history.
+- Bump the version string of every changed file and add a one-line entry to its changelog.
+- Test without side effects first (a dry run or a configuration check), then on one sample,
+  before a batch or an array.
+- Never commit installs, data or outputs, sequences included. Keep `.gitignore` excluding them;
+  re-admit an input with a `!` rule rather than `git add -f`.
