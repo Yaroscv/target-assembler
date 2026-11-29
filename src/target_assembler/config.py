@@ -318,7 +318,6 @@ def validate_config(config: dict[str, Any]) -> None:
 
     has_raw = bool(inp.get("reads1"))
     has_clean = bool(inp.get("clean_reads1"))
-    has_sample = bool(inp.get("sample_reads1"))
     has_validation = bool(inp.get("validation_reads1"))
     # A cleaned library WITHOUT a sample is a supported state: prepare_libraries
     # takes clean_reads1/2 when present and, with no sample_reads1/2, builds the
