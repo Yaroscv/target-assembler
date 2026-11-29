@@ -1,26 +1,27 @@
 # target-assembler
 
-*README of the fork [Yaroscv/target-assembler](https://github.com/Yaroscv/target-assembler), branch `species-hunter`; 2026-11-29; release 0.1.0+specieshunter.5 = upstream v0.1.0 plus the five commits below. Sections added to upstream's text: [This fork](#this-fork-branch-species-hunter), [tested versions](#requirements-and-tested-versions), [Citation](#citation), [References](#references), [License](#license), [Authors](#authors), [Contributing](#contributing).*
+[This fork](#this-fork-branch-species-hunter) · [Requirements](#requirements-and-tested-versions) · [Installation](#installation) · [Quick start](#quick-start) · [Batch](#sequential-batch-analysis) · [Validation](#validation-philosophy) · [MIRA](#mira-technology-and-assembly-controls) · [Genome proportion](#genome-proportion) · [Outputs](#main-outputs) · [Testing](#testing) · [Citation](#citation) · [License](#license) · [Authors](#authors)
 
 `target-assembler` is a configurable Python workflow for recovering a **set of candidate repeat variants** from short-read libraries. It retains the two-round MIRA strategy that performed well for rDNA while making read layout, MIRA technology, sampling, extraction, validation, and genome-proportion estimation explicit in YAML.
 
 The intended result is not a single majority consensus. The pipeline preserves distinct assembled candidates, their provenance, and the evidence supporting each candidate.
 
-Current release: **0.1.0+specieshunter.5** - upstream 0.1.0 plus the five commits
-of branch `species-hunter` below. The `+specieshunter.5` part is a PEP 440 *local
+Current release: **0.1.0+specieshunter.6** - upstream 0.1.0 plus the six changes
+of branch `species-hunter` below. The `+specieshunter.6` part is a PEP 440 *local
 version label*: it marks a build of 0.1.0 with local changes, sorts after 0.1.0,
 and can never collide with a future upstream release number (0.1.1, 0.2.0, ...),
 which remains the upstream author's to choose.
 
 ## This fork: branch `species-hunter`
 
-This branch is upstream **v0.1.0 plus five commits**, written while running
+This branch is upstream **v0.1.0 plus six changes**, written while running
 target-assembler on 35S rDNA of *Fraxinus* (ash) whole-genome libraries in the
 [species-hunter](https://github.com/Yaroscv/species-hunter) workflow. Each commit
 adds one configuration key or fixes one failure; **every new key defaults to
 `null`, which reproduces the upstream behaviour exactly**, so an existing YAML runs
-unchanged. Each commit carries its own tests (32 tests in total pass with
-`PYTHONPATH=src python -m unittest discover -s tests -v`).
+unchanged; change 6 corrects a reported number (the replicate interval). Each change
+carries its own tests (34 tests in total pass with
+`PYTHONPATH=src python -m unittest discover -s tests -v`, and with `pytest`).
 
 | # | commit | new key / behaviour | default | recorded as | why it was needed |
 |---|---|---|---|---|---|
@@ -29,13 +30,14 @@ unchanged. Each commit carries its own tests (32 tests in total pass with
 | 3 | cleaned library without a sample | `input.clean_reads1/2` accepted without `input.sample_reads1/2`; sampling is rebuilt | - | - | reuse the expensive cleaned library with a different HMM; a sample sized for one profile under-recruits for another |
 | 4 | round-2 internal-clip filter | `expansion.max_internal_clip` (bp): reject a local alignment clipped where the contig continues | `null` (no test) | event `expansion_internal_clip_rejected` | reads sharing only the universal 5.8S block (foreign rDNA) were recruited and broke MIRA's contigs at the core (section *Round-2 expansion*) |
 | 5 | MIRA's own thread count | `assembly.mira_threads`, passed as `-GE:not` after `parameters` | `null` (= `runtime.threads`) | - | MIRA on several threads returned different contig sets from identical input; one thread is repeatable |
+| 6 | replicate interval | `genome_proportion_summary.json`: the 95 % interval of the replicate mean from Student's t (`t975(n - 1)`) | - | - | the normal 1.96 made the interval 2.2x too narrow for 3 replicates, 6.5x for 2 |
 
 Install the branch:
 
 ```bash
 git clone -b species-hunter https://github.com/Yaroscv/target-assembler.git
 cd target-assembler && python -m pip install -e .
-target-assembler --version                                    # target-assembler 0.1.0+specieshunter.5
+target-assembler --version                                    # target-assembler 0.1.0+specieshunter.6
 python -c "from target_assembler.config import DEFAULTS as D; print(D['selection']['hmm_score_min'], D['expansion']['max_internal_clip'], D['assembly']['mira_threads'])"   # None None None
 ```
 
@@ -477,7 +479,7 @@ By default, two estimates are written to `genome_proportion.tsv`:
 
 Set `proportion.include_envelope_metric: false` to omit the envelope columns when `aligned_nt` is the reported metric.
 
-R1 and R2 receive unique `/1` and `/2` identifiers before interval merging, preventing the two ends from being treated as one sequence. `replicates: 3` or more adds a sampling SD and approximate 95% interval in `genome_proportion_summary.json`.
+R1 and R2 receive unique `/1` and `/2` identifiers before interval merging, preventing the two ends from being treated as one sequence. `replicates: 3` or more adds a sampling SD and a 95 % interval of the mean (Student's t with replicates - 1 degrees of freedom) in `genome_proportion_summary.json`.
 
 This is an estimate of the total genomic representation recognized by the profile HMM; it is not an abundance estimate for each individual candidate variant.
 
@@ -534,7 +536,7 @@ python -m compileall -q src
 Cite target-assembler itself, and name this fork, branch and release when it was used:
 
 > Tynkevich, Y. (2026). *target-assembler* (Version 0.1.0) [Computer software]. https://github.com/yurij-tynkevich/target-assembler
-> - used as the fork https://github.com/Yaroscv/target-assembler, branch `species-hunter`, release 0.1.0+specieshunter.5.
+> - used as the fork https://github.com/Yaroscv/target-assembler, branch `species-hunter`, release 0.1.0+specieshunter.6.
 
 Cite the programs it runs as well (MIRA, HMMER / nhmmer, BLAST+, Bowtie 2, fastp, MAFFT; *References*).
 
@@ -561,30 +563,10 @@ Cite the programs it runs as well (MIRA, HMMER / nhmmer, BLAST+, Bowtie 2, fastp
 
 ## License
 
-MIT, as upstream (`LICENSE`). The five commits of branch `species-hunter` are released under the same licence. The
+MIT, as upstream (`LICENSE`). The changes of branch `species-hunter` are released under the same licence. The
 programs target-assembler calls keep their own licences (MIRA: GPL-2.0).
 
 ## Authors
 
 - target-assembler: Yurij Tynkevich (upstream author).
-- Branch `species-hunter` (the five commits, this README's added sections): Yaroslav Ivanovych. Commits written with
-  Claude (Anthropic's AI assistant) carry it as co-author (see *Contributing*).
-
-## Contributing
-
-- One change per commit; the message says why, not only what.
-- A commit whose changes were written with Claude (Anthropic's AI assistant) ends with the trailer
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The trailer is the last line of the
-  message, after one empty line; one trailer per co-author:
-
-      git commit -m "<file> <version>: <what changed>" -m "Why: ..." \
-                 -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-
-  GitHub lists the co-author on the commit. It links the name to a GitHub profile, and counts
-  the commit as that profile's contribution, only when the address belongs to a GitHub account.
-  Older commits keep their messages; adding the trailer to them would rewrite the history.
-- Bump the version string of every changed file and add a one-line entry to its changelog.
-- Test without side effects first (a dry run or a configuration check), then on one sample,
-  before a batch or an array.
-- Never commit installs, data or outputs, sequences included. Keep `.gitignore` excluding them;
-  re-admit an input with a `!` rule rather than `git add -f`.
+- Branch `species-hunter`: Yaroslav Ivanovych. Commits written with Claude (AI assistant).

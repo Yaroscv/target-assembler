@@ -3,6 +3,18 @@
 Upstream: [yurij-tynkevich/target-assembler](https://github.com/yurij-tynkevich/target-assembler) v0.1.0 (MIT).
 Every key below defaults to `null`, which is the upstream behaviour.
 
+## 0.1.0+specieshunter.6 (2026-11-29)
+
+6. **Replicate interval** - `summarise_replicates` takes the 95 % interval of the
+   replicate mean from Student's t (`proportion.t975`, a table within 0.001 of
+   scipy) instead of the normal 1.96 (2.2x too narrow at 3 replicates, 6.5x at 2).
+
+Also: the 15 fork tests (module-level, pytest style) now run under
+`unittest discover` as well (`ForkTests`; 17 of 32 ran before); `config`: the unused
+`has_sample` removed. README: tested versions, Citation, References, License,
+Authors; a line of contents instead of the header note; no Contributing section
+(the rules are in species-hunter's wiki).
+
 ## 0.1.0+specieshunter.5 (2026-10-05)
 
 Version string in `pyproject.toml` and `src/target_assembler/__init__.py`; a PEP 440
