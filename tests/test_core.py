@@ -316,9 +316,6 @@ class CoreTests(unittest.TestCase):
         self.assertGreater(summary["ci95_high"], 2.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 # --- selection.hmm_evalue / selection.hmm_score_min --------------------------
 # Added with the threshold keys: nhmmer's own default is -E 10, which for a
@@ -695,3 +692,42 @@ def test_mira_threads_validation():
     for bad in (0, -1, True):
         with pytest.raises(ConfigError, match="mira_threads"):
             validate_config(cfg(bad))
+
+
+# --- the fork's tests under unittest ------------------------------------------
+# The fork's tests above are module-level functions in pytest style (tmp_path).
+# `python -m unittest discover` collects only TestCase methods, so it ran the 17
+# upstream tests and silently skipped these 15. ForkTests wraps each of them
+# (a temporary directory for tmp_path); pytest still collects the functions
+# directly and is told to skip the wrappers.
+import inspect as _inspect
+import sys as _sys
+
+
+class ForkTests(unittest.TestCase):
+    """The module-level test_* functions, as unittest test methods."""
+
+
+if "pytest" in _sys.modules:
+    ForkTests.__test__ = False
+
+
+def _as_method(function):
+    def method(self):
+        if "tmp_path" in _inspect.signature(function).parameters:
+            with tempfile.TemporaryDirectory() as directory:
+                function(Path(directory))
+        else:
+            function()
+    method.__name__ = function.__name__
+    method.__doc__ = function.__doc__
+    return method
+
+
+for _name, _function in list(globals().items()):
+    if _name.startswith("test_") and _inspect.isfunction(_function):
+        setattr(ForkTests, _name, _as_method(_function))
+
+
+if __name__ == "__main__":
+    unittest.main()
