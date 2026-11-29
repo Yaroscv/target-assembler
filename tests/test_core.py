@@ -694,6 +694,20 @@ def test_mira_threads_validation():
             validate_config(cfg(bad))
 
 
+# --- proportion: the replicate interval uses Student's t ----------------------
+
+def test_t975_matches_the_table_and_the_normal_limit():
+    from target_assembler.proportion import t975
+    assert t975(1) == 12.706 and t975(2) == 4.303 and t975(30) == 2.042
+    assert 2.042 > t975(35) > 2.021                      # interpolated between 30 and 40
+    assert abs(t975(10 ** 6) - 1.960) < 1e-3
+
+
+def test_replicate_interval_uses_t_not_the_normal_quantile():
+    s = summarise_replicates([1.0, 2.0, 3.0])            # sd 1, n 3: margin t(2) / sqrt(3)
+    assert abs((s["ci95_high"] - s["mean"]) - 4.303 / 3 ** 0.5) < 1e-9
+
+
 # --- the fork's tests under unittest ------------------------------------------
 # The fork's tests above are module-level functions in pytest style (tmp_path).
 # `python -m unittest discover` collects only TestCase methods, so it ran the 17
