@@ -317,6 +317,24 @@ class CoreTests(unittest.TestCase):
 
 
 
+# --- raises(): pytest.raises without pytest ------------------------------------
+# The fork's tests ran only under pytest; unittest (and the CI, which installs no
+# pytest) needs them to work with the standard library alone.
+import re as _re
+from contextlib import contextmanager as _contextmanager
+
+
+@_contextmanager
+def raises(exception, match=None):
+    try:
+        yield
+    except exception as error:
+        if match is not None and not _re.search(match, str(error)):
+            raise AssertionError(f"{exception.__name__} raised, but {match!r} not in {error!s}") from error
+    else:
+        raise AssertionError(f"{exception.__name__} not raised")
+
+
 # --- selection.hmm_evalue / selection.hmm_score_min --------------------------
 # Added with the threshold keys: nhmmer's own default is -E 10, which for a
 # conserved rRNA profile recruits across kingdoms. These tests pin both the
@@ -329,7 +347,6 @@ def test_hmm_threshold_defaults_are_none():
 
 
 def test_hmm_threshold_validation_rejects_nonsense():
-    import pytest
     from target_assembler.config import DEFAULTS, validate_config
     from target_assembler.errors import ConfigError
     import copy
@@ -345,9 +362,9 @@ def test_hmm_threshold_validation_rejects_nonsense():
     validate_config(cfg())                          # both null: fine
     validate_config(cfg(hmm_score_min=98.4))        # our calibrated value
     validate_config(cfg(hmm_evalue=1e-10))
-    with pytest.raises(ConfigError):
+    with raises(ConfigError):
         validate_config(cfg(hmm_evalue=0))
-    with pytest.raises(ConfigError):
+    with raises(ConfigError):
         validate_config(cfg(hmm_score_min=-1))
 
 
@@ -510,14 +527,14 @@ def test_clean_without_sample_is_accepted(tmp_path):
 
 
 def test_no_reads_at_all_is_still_rejected(tmp_path):
-    import copy, pytest
+    import copy
     from target_assembler.config import DEFAULTS, validate_config
     from target_assembler.errors import ConfigError
     c = copy.deepcopy(DEFAULTS)
     c["project"]["mode"] = "variants"
     c["input"]["layout"] = "single"
     c["input"]["hmm"] = "t.hmm"
-    with pytest.raises(ConfigError):
+    with raises(ConfigError):
         validate_config(c)
 
 
@@ -674,7 +691,6 @@ def test_mira_threads_reaches_the_manifest(tmp_path):
 
 
 def test_mira_threads_validation():
-    import pytest
     from target_assembler.config import validate_config, DEFAULTS
     from target_assembler.errors import ConfigError
     import copy
@@ -690,7 +706,7 @@ def test_mira_threads_validation():
     validate_config(cfg(None))
     validate_config(cfg(1))
     for bad in (0, -1, True):
-        with pytest.raises(ConfigError, match="mira_threads"):
+        with raises(ConfigError, match="mira_threads"):
             validate_config(cfg(bad))
 
 
